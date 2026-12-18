@@ -1,0 +1,8 @@
+node_modules
+dist
+release
+release-build
+installer
+_ref_frames
+__pycache__
+*.rar
