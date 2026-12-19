@@ -136,7 +136,18 @@ function createOperator() {
   operator.on("maximize", sendMax);
   operator.on("unmaximize", sendMax);
   loadUrl(operator, "operator");
+  operator.on("close", () => { destroyOutput(); });
   operator.on("closed", () => { operator = null; });
+}
+
+function destroyOutput() {
+  if (!output || output.isDestroyed()) {
+    output = null;
+    return;
+  }
+  const win = output;
+  output = null;
+  win.destroy();
 }
 
 function ensureOutput() {
@@ -186,7 +197,11 @@ app.whenReady().then(() => {
     if (operator.isMaximized()) operator.unmaximize();
     else operator.maximize();
   });
-  ipcMain.on("window:close", () => operator?.close());
+  ipcMain.on("window:close", () => {
+    destroyOutput();
+    if (operator && !operator.isDestroyed()) operator.close();
+    else app.quit();
+  });
 
   ipcMain.handle("storage:read", (_event, name) => {
     const file = storagePath(name);
@@ -307,6 +322,10 @@ app.on("second-instance", () => {
   if (!operator) return;
   if (operator.isMinimized()) operator.restore();
   operator.focus();
+});
+
+app.on("before-quit", () => {
+  destroyOutput();
 });
 
 app.on("window-all-closed", () => {

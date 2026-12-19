@@ -6,6 +6,7 @@ import { Library } from "./Library";
 import { useSanctuary } from "./store";
 
 const LIBRARY_KEY = "sanctuary-library-h";
+const APP_LOGO = "./gracecast-logo.png";
 
 function clampLibrary(height: number) {
   const max = Math.max(180, window.innerHeight - 260);
@@ -90,7 +91,7 @@ export function App() {
   }, [popover, store]);
 
   if (!store.ready) {
-    return <div className="splash"><img className="splash-logo" src="/gracecast-logo.png" alt="" /><b>GraceCast</b><span>Opening the service…</span></div>;
+    return <div className="splash"><img className="splash-logo" src={APP_LOGO} alt="" /><b>GraceCast</b><span>Opening the service…</span></div>;
   }
 
   const clock = formatClock(timerRemaining(store.live.timer, now));
@@ -113,7 +114,7 @@ export function App() {
   return (
     <div className="app" style={{ "--library-h": `${libraryHeight}px` } as CSSProperties}>
       <header className="titlebar" onDoubleClick={() => window.sanctuary?.toggleMaximize()}>
-        <div className="brand"><img className="logo" src="/gracecast-logo.png" alt="" /> GraceCast</div>
+        <div className="brand"><img className="logo" src={APP_LOGO} alt="" /> GraceCast</div>
         <div className="win-btns">
           <button type="button" aria-label="Minimize" onClick={() => window.sanctuary?.minimize()}>–</button>
           <button type="button" aria-label={maximized ? "Restore" : "Maximize"} onClick={() => window.sanctuary?.toggleMaximize()}>{maximized ? "❐" : "□"}</button>
