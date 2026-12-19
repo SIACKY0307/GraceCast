@@ -6,7 +6,7 @@ GraceCast is a Windows app for running a church service on a projector. The oper
 
 - Build a schedule and send the preview live, or clear the screen to black, a logo, or nothing.
 - Edit songs with section markers. A blank line starts a new slide. The word “Title” stays in the editor. On the screen, that line is shown in yellow.
-- Look up scripture offline. The King James Version and the American Standard Version are included. Pick verses and add them to the schedule.
+- Look up scripture offline. The King James Version and the American Standard Version are included. Use + on the Scriptures tab to add another Bible from a free download or a local XML or JSON file. Pick verses and add them to the schedule.
 - Keep images and videos in a media library, with a preview for each file.
 - Style slides with themes. The dark theme is named Night.
 - Move between slides with fades, wipes, a circle reveal, and lyric pans.

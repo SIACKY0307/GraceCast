@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import {
-  BIBLE_VERSIONS,
   bibleCatalog,
+  bibleVersionInfo,
   ensureBible,
+  forgetBible,
   getBibleVersion,
+  listBibleVersions,
   searchScripture,
   setBibleVersion,
+  subscribeBibleVersions,
   type BibleTranslation,
   type VerseHit,
 } from "../core/bible";
+import { removeImportedBible } from "../core/bibleLibrary";
+import { BibleImport } from "./BibleImport";
 import type { LibraryTab, MediaItem, Presentation, Song, Theme, TransitionStyle } from "../core/types";
 import { mediaSrc } from "../core/slides";
 import { dragLibrary } from "./dnd";
@@ -194,8 +199,13 @@ function Scriptures() {
   const [bookName, setBookName] = useState("John");
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [version, setVersion] = useState<BibleTranslation>(() => getBibleVersion());
-  const versionMeta = BIBLE_VERSIONS.find((entry) => entry.id === version) ?? BIBLE_VERSIONS[0];
+  const [versions, setVersions] = useState(() => listBibleVersions());
+  const [importOpen, setImportOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const versionMeta = bibleVersionInfo(version);
   const [status, setStatus] = useState(versionMeta.loading);
+
+  useEffect(() => subscribeBibleVersions(() => setVersions(listBibleVersions())), []);
 
   useEffect(() => {
     let cancel = false;
@@ -207,12 +217,18 @@ function Scriptures() {
       setStatus("");
     }).catch(() => { if (!cancel) setStatus(versionMeta.error); });
     return () => { cancel = true; };
-  }, [version, versionMeta.error, versionMeta.loading]);
+  }, [version, versionMeta.error, versionMeta.loading, reloadKey]);
 
   const pickVersion = (next: BibleTranslation) => {
     if (next === version) return;
     setBibleVersion(next);
     setVersion(next);
+  };
+
+  const dropVersion = async (id: string) => {
+    await removeImportedBible(id);
+    forgetBible(id);
+    if (version === id) pickVersion("kjv");
   };
 
   useEffect(() => {
@@ -259,15 +275,25 @@ function Scriptures() {
     <div className="split scripture">
       <div className="list narrow bible-books">
         <div className="bible-versions">
-          {BIBLE_VERSIONS.map((entry) => (
-            <Hinted key={entry.id} text={entry.id === "kjv" ? "King James Version, stored on this computer." : "American Standard Version, stored on this computer."}>
-              <button type="button" className={entry.id === version ? "trans on" : "trans"} onClick={() => pickVersion(entry.id)}>
-                {entry.label}
-              </button>
-            </Hinted>
+          {versions.map((entry) => (
+            <div key={entry.id} className={entry.builtin ? "bible-version-row" : "bible-version-row imported"}>
+              <Hinted text={`${entry.name}, stored on this computer.`}>
+                <button type="button" className={entry.id === version ? "trans on" : "trans"} onClick={() => pickVersion(entry.id)}>
+                  {entry.label}
+                </button>
+              </Hinted>
+              {!entry.builtin && (
+                <button type="button" className="trash bible-remove" aria-label={`Remove ${entry.name}`} title={`Remove ${entry.name}`} onClick={() => void dropVersion(entry.id)}>
+                  <TrashIcon />
+                </button>
+              )}
+            </div>
           ))}
+          <Hinted text="Adds another Bible from a download or a local file.">
+            <button type="button" className="bible-add" onClick={() => setImportOpen(true)} aria-label="Add Bible">+</button>
+          </Hinted>
         </div>
-        <p className="hint">{books.length ? `${books.length} books offline` : "Public domain"}</p>
+        <p className="hint">{books.length ? `${books.length} book${books.length === 1 ? "" : "s"} offline` : versionMeta.name}</p>
         {books.map((book) => (
           <button type="button" key={book.name} className={book.name === bookName ? "bible-book on" : "bible-book"} onClick={() => openChapter(book.name, 1)}>
             {book.name}
@@ -321,6 +347,17 @@ function Scriptures() {
           })}
         </div>
       </div>
+      {importOpen && (
+        <BibleImport
+          onClose={() => setImportOpen(false)}
+          onImported={(id) => {
+            forgetBible(id);
+            setBibleVersion(id);
+            setVersion(id);
+            setReloadKey((value) => value + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
