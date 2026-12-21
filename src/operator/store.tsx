@@ -173,7 +173,6 @@ export type SanctuaryApi = AppState & {
   openService: () => Promise<void>;
   saveService: () => Promise<void>;
   renameService: (name: string) => void;
-  setActiveService: (id: string) => void;
   selectItem: (id: string) => void;
   setPreviewPage: (page: number) => void;
   setNotes: (id: string, notes: string) => void;
@@ -414,13 +413,6 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
       renameService: (name) => patch((draft) => {
         const current = serviceIn(draft);
         if (current) current.name = name;
-      }),
-      setActiveService: (id) => patch((draft) => {
-        const next = draft.services.find((entry) => entry.id === id);
-        if (!next) return;
-        draft.activeServiceId = id;
-        draft.previewItemId = next.items[0]?.id ?? null;
-        draft.previewPage = 0;
       }),
       selectItem: (id) => patch((draft) => {
         draft.previewItemId = id;
