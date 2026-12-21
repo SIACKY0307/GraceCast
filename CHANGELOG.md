@@ -8,10 +8,12 @@ All notable changes to GraceCast are listed here.
 
 - Right-click a slide in the Preview tab to edit that slide's text or change its background.
 - The song and presentation editors show an **Update** button after any change. Update saves the item and refreshes it in the schedule, without adding it again.
+- Drag a media file onto a preview slide. A message asks whether to use that file as the background for that slide.
 
 ### Changes
 
 - Themes has only two choices: Songs and Scriptures.
+- Hide hints and Show hints are in the top title bar.
 - The schedule header no longer has a service dropdown.
 - The schedule name is a visible text box, including when it is empty. The placeholder is `Schedule name`.
 - Version is now 1.2.0.
