@@ -10,6 +10,8 @@ export type SlidePage = {
   reference?: string;
   mediaId?: string;
   accent?: "title";
+  backgroundMediaId?: string;
+  background?: string;
 };
 
 export type SongSection = {
@@ -110,6 +112,8 @@ export type OutputSlide = {
   mediaUrl?: string;
   mediaKind?: MediaKind;
   accent?: "title";
+  backgroundMediaId?: string;
+  background?: string;
 };
 
 export type OutputTheme = {
