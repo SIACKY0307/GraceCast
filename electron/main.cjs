@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, screen, dialog, protocol, net } = require("electron");
+const { app, BrowserWindow, ipcMain, Menu, screen, dialog, protocol, net, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -298,6 +298,20 @@ app.whenReady().then(() => {
     const file = !app.isPackaged && fs.existsSync(dev) ? dev : built;
     return JSON.parse(fs.readFileSync(file, "utf8"));
   });
+  ipcMain.handle("shell:openExternal", async (_event, url) => {
+    if (typeof url !== "string") return false;
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return false;
+    }
+    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") return false;
+    if (parsed.pathname !== "/SyntaxV3X0/GraceCast/issues/new") return false;
+    await shell.openExternal(parsed.toString());
+    return true;
+  });
+
   ipcMain.handle("bible:importFile", async () => {
     const result = await dialog.showOpenDialog(operator, {
       title: "Import scripture",

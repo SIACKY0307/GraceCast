@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { formatClock, timerRemaining } from "../core/slides";
 import { Columns } from "./Columns";
+import { FeedbackButton } from "./Feedback";
 import { Hinted, HintsToggle } from "./hints";
 import { Library } from "./Library";
 import { useSanctuary } from "./store";
@@ -60,6 +61,7 @@ export function App() {
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       if (event.key === "Escape" && document.querySelector(".hint-bubble")) return;
+      if (event.key === "Escape" && document.querySelector(".notice-backdrop")) return;
       if (event.key === "Escape") {
         if (popover) setPopover(null);
         else if (store.live.alert.visible) store.setAlert({ visible: false });
@@ -117,6 +119,7 @@ export function App() {
         <div className="brand"><img className="logo" src={APP_LOGO} alt="" /> GraceCast</div>
         <div className="title-actions">
           <HintsToggle />
+          <FeedbackButton />
           <div className="win-btns">
             <button type="button" aria-label="Minimize" onClick={() => window.sanctuary?.minimize()}>–</button>
             <button type="button" aria-label={maximized ? "Restore" : "Maximize"} onClick={() => window.sanctuary?.toggleMaximize()}>{maximized ? "❐" : "□"}</button>

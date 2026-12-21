@@ -24,6 +24,7 @@ interface SanctuaryDesktop {
   openServiceFile: () => Promise<Service | null>;
   loadBible: (version?: "kjv" | "asv") => Promise<BibleBook[]>;
   importBibleFile: () => Promise<{ name: string; text: string } | null>;
+  openExternal: (url: string) => Promise<boolean>;
 }
 
 declare global {

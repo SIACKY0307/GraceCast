@@ -9,6 +9,7 @@ All notable changes to GraceCast are listed here.
 - Right-click a slide in the Preview tab to edit that slide's text or change its background.
 - The song and presentation editors show an **Update** button after any change. Update saves the item and refreshes it in the schedule, without adding it again.
 - Drag a media file onto a preview slide. A message asks whether to use that file as the background for that slide.
+- Feedback, next to Hide hints and Show hints, opens a form to report a bug or suggest a feature. Send opens a GitHub issue for GraceCast.
 
 ### Changes
 

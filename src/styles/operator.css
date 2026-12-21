@@ -155,6 +155,7 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 }
 .notice p { margin: 0; color: var(--muted); line-height: 1.45; }
 .slide-edit { width: min(520px, calc(100% - 32px)); }
+.feedback-error { color: var(--danger); }
 .slide-edit textarea, .slide-edit input[type="text"], .slide-edit input:not([type]) {
   width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--input); padding: 8px 10px;
 }
