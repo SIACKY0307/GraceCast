@@ -1,15 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { defaultPresentations, defaultService, defaultSettings, defaultSongs, defaultThemes } from "../core/defaults";
+import { defaultPresentations, defaultService, defaultSettings, defaultSongs, themeScripture, themeWorship } from "../core/defaults";
 import {
+  applyPageBackground,
   backgroundMediaFor,
   buildLive,
+  carryPageLook,
   emptyTimer,
   emptyVideo,
   mediaPages,
   mediaSrc,
   passageLabel,
   presentationPages,
+  presentPages,
+  replaceSongPageLines,
   resolveTheme,
   scripturePages,
   songPages,
@@ -115,25 +119,35 @@ function paintLiveTransition(draft: AppState) {
   draft.live.transitionMs = chosen.transitionMs;
 }
 
+function themeForItem(draft: AppState, item: ServiceItem | null | undefined, pageIndex = 0) {
+  const service = activeServiceOf(draft);
+  const theme = resolveTheme(draft.themes, service, item);
+  const base = toOutputTheme(theme, draft.media, backgroundMediaFor(item, draft.songBackgroundMediaId, draft.scriptureBackgroundMediaId));
+  return {
+    themeId: theme.id,
+    theme: applyPageBackground(base, item?.pages[pageIndex], draft.media),
+  };
+}
+
 function paintLiveTheme(draft: AppState) {
   const service = activeServiceOf(draft);
   const item = service?.items.find((entry) => entry.id === draft.live.liveItemId);
   if (!service || !item) return;
-  const theme = resolveTheme(draft.themes, service, item);
-  draft.live.theme = toOutputTheme(theme, draft.media, backgroundMediaFor(item, draft.songBackgroundMediaId, draft.scriptureBackgroundMediaId));
-  draft.live.themeId = theme.id;
+  const painted = themeForItem(draft, item, draft.live.pageIndex);
+  draft.live.theme = painted.theme;
+  draft.live.themeId = painted.themeId;
 }
 
 function mergeThemes(saved: Theme[] | null) {
-  const builtins = defaultThemes();
-  if (!saved?.length) return builtins;
-  const renamed = saved.map((theme) => ({
-    ...theme,
-    vertical: theme.vertical ?? 50,
-    name: theme.id === "theme-worship" && theme.name === "Dark worship" ? "Night" : theme.name,
-  }));
-  const ids = new Set(renamed.map((theme) => theme.id));
-  return [...renamed, ...builtins.filter((theme) => !ids.has(theme.id))];
+  const list = saved ?? [];
+  const song = list.find((theme) => theme.id === "theme-worship")
+    || list.find((theme) => theme.id !== "theme-scripture")
+    || themeWorship;
+  const scripture = list.find((theme) => theme.id === "theme-scripture") || themeScripture;
+  return [
+    { ...structuredClone(themeWorship), ...song, id: "theme-worship", name: "Songs", vertical: song.vertical ?? 50 },
+    { ...structuredClone(themeScripture), ...scripture, id: "theme-scripture", name: "Scriptures", vertical: scripture.vertical ?? 50 },
+  ];
 }
 
 function refreshItems(service: Service, songs: Song[], presentations: Presentation[], media: MediaItem[]): Service {
@@ -142,15 +156,15 @@ function refreshItems(service: Service, songs: Song[], presentations: Presentati
     items: service.items.map((item) => {
       if (item.type === "song" && item.songId) {
         const song = songs.find((entry) => entry.id === item.songId);
-        if (song) return { ...item, label: song.title, pages: songPages(song) };
+        if (song) return { ...item, label: song.title, pages: carryPageLook(item.pages, songPages(song)) };
       }
       if (item.type === "presentation" && item.presentationId) {
         const presentation = presentations.find((entry) => entry.id === item.presentationId);
-        if (presentation) return { ...item, label: presentation.title, pages: presentationPages(presentation, media) };
+        if (presentation) return { ...item, label: presentation.title, pages: carryPageLook(item.pages, presentationPages(presentation, media)) };
       }
       if (item.type === "media" && item.mediaId) {
         const file = media.find((entry) => entry.id === item.mediaId);
-        if (file) return { ...item, label: file.name, pages: mediaPages(item.id, file) };
+        if (file) return { ...item, label: file.name, pages: carryPageLook(item.pages, mediaPages(item.id, file)) };
       }
       return item;
     }),
@@ -186,15 +200,15 @@ export type SanctuaryApi = AppState & {
   addLocalFile: (file: File) => void;
   removeMedia: (id: string) => Promise<void>;
   saveSong: (song: Song) => void;
+  syncSongToSchedule: (song: Song) => void;
   deleteSong: (id: string) => void;
   createSong: () => void;
   savePresentation: (presentation: Presentation) => void;
+  syncPresentationToSchedule: (presentation: Presentation) => void;
   deletePresentation: (id: string) => void;
   createPresentation: () => void;
   saveTheme: (theme: Theme) => void;
-  createTheme: (fromId: string) => void;
-  setServiceTheme: (themeId: string) => void;
-  setItemTheme: (themeId: string) => void;
+  updatePreviewSlide: (pageIndex: number, patch: { title?: string; lines?: string[]; backgroundMediaId?: string | null; background?: string | null }) => void;
   editingItem: ServiceItem | null;
   openScheduleItem: (id: string) => void;
   updateEditingItem: () => void;
@@ -236,7 +250,7 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
       songs: defaultSongs(),
       presentations: defaultPresentations(),
       media: [],
-      themes: defaultThemes(),
+      themes: mergeThemes(null),
       services: [service],
       activeServiceId: service.id,
       previewItemId: settings.previewItemId,
@@ -520,6 +534,11 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
           for (const theme of draft.themes) {
             if (theme.backgroundMediaId === id) theme.backgroundMediaId = undefined;
           }
+          for (const current of draft.services) {
+            for (const item of current.items) {
+              item.pages = item.pages.map((page) => page.backgroundMediaId === id ? { ...page, backgroundMediaId: undefined } : page);
+            }
+          }
           paintLiveTheme(draft);
         });
       },
@@ -527,8 +546,21 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         const index = draft.songs.findIndex((entry) => entry.id === song.id);
         if (index >= 0) draft.songs[index] = song;
         else draft.songs.push(song);
+      }),
+      syncSongToSchedule: (song) => patch((draft) => {
+        const index = draft.songs.findIndex((entry) => entry.id === song.id);
+        if (index >= 0) draft.songs[index] = song;
+        else draft.songs.push(song);
         for (const current of draft.services) {
-          current.items = current.items.map((item) => item.songId === song.id ? { ...item, label: song.title, pages: songPages(song) } : item);
+          current.items = current.items.map((item) => item.songId === song.id
+            ? { ...item, label: song.title, pages: carryPageLook(item.pages, songPages(song)) }
+            : item);
+        }
+        const liveItem = serviceIn(draft)?.items.find((entry) => entry.id === draft.live.liveItemId);
+        if (liveItem?.songId === song.id) {
+          draft.live.pages = presentPages(liveItem.pages, draft.media);
+          draft.live.label = liveItem.label;
+          paintLiveTheme(draft);
         }
       }),
       deleteSong: (id) => patch((draft) => { draft.songs = draft.songs.filter((song) => song.id !== id); }),
@@ -541,10 +573,21 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         const index = draft.presentations.findIndex((entry) => entry.id === presentation.id);
         if (index >= 0) draft.presentations[index] = presentation;
         else draft.presentations.push(presentation);
+      }),
+      syncPresentationToSchedule: (presentation) => patch((draft) => {
+        const index = draft.presentations.findIndex((entry) => entry.id === presentation.id);
+        if (index >= 0) draft.presentations[index] = presentation;
+        else draft.presentations.push(presentation);
         for (const current of draft.services) {
           current.items = current.items.map((item) => item.presentationId === presentation.id
-            ? { ...item, label: presentation.title, pages: presentationPages(presentation, draft.media) }
+            ? { ...item, label: presentation.title, pages: carryPageLook(item.pages, presentationPages(presentation, draft.media)) }
             : item);
+        }
+        const liveItem = serviceIn(draft)?.items.find((entry) => entry.id === draft.live.liveItemId);
+        if (liveItem?.presentationId === presentation.id) {
+          draft.live.pages = presentPages(liveItem.pages, draft.media);
+          draft.live.label = liveItem.label;
+          paintLiveTheme(draft);
         }
       }),
       deletePresentation: (id) => patch((draft) => { draft.presentations = draft.presentations.filter((item) => item.id !== id); }),
@@ -557,22 +600,39 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         const index = draft.themes.findIndex((entry) => entry.id === theme.id);
         if (index >= 0) draft.themes[index] = theme;
         else draft.themes.push(theme);
-        if (draft.live.themeId === theme.id) {
-          draft.live.theme = toOutputTheme(theme, draft.media);
-        }
+        if (draft.live.themeId === theme.id) paintLiveTheme(draft);
       }),
-      createTheme: (fromId) => patch((draft) => {
-        const source = draft.themes.find((theme) => theme.id === fromId) || draft.themes[0];
-        if (!source) return;
-        draft.themes.push({ ...structuredClone(source), id: uid(), name: `${source.name} copy` });
-      }),
-      setServiceTheme: (themeId) => patch((draft) => {
-        const current = serviceIn(draft);
-        if (current) current.themeId = themeId;
-      }),
-      setItemTheme: (themeId) => patch((draft) => {
+      updatePreviewSlide: (pageIndex, next) => patch((draft) => {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === draft.previewItemId);
-        if (item) item.themeId = themeId;
+        const page = item?.pages[pageIndex];
+        if (!item || !page) return;
+        if (next.title !== undefined) page.title = next.title;
+        if (next.lines) page.lines = next.lines;
+        if (next.backgroundMediaId === null) page.backgroundMediaId = undefined;
+        else if (next.backgroundMediaId !== undefined) page.backgroundMediaId = next.backgroundMediaId;
+        if (next.background === null) page.background = undefined;
+        else if (next.background !== undefined) page.background = next.background;
+        if (item.type === "song" && item.songId && (next.lines || next.title !== undefined)) {
+          const songIndex = draft.songs.findIndex((entry) => entry.id === item.songId);
+          if (songIndex >= 0) {
+            const song = replaceSongPageLines(draft.songs[songIndex], page.id, page.lines, next.title);
+            draft.songs[songIndex] = song;
+            item.label = song.title;
+          }
+        }
+        if (item.type === "presentation" && item.presentationId && (next.lines || next.title !== undefined)) {
+          const presentation = draft.presentations.find((entry) => entry.id === item.presentationId);
+          const slide = presentation?.slides.find((entry) => entry.id === page.id);
+          if (presentation && slide) {
+            if (next.title !== undefined) slide.title = next.title;
+            if (next.lines) slide.body = next.lines.join("\n");
+            presentation.title = presentation.title;
+          }
+        }
+        if (draft.live.liveItemId === item.id) {
+          draft.live.pages = presentPages(item.pages, draft.media);
+          paintLiveTheme(draft);
+        }
       }),
       openScheduleItem: (id) => patch((draft) => {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === id);
@@ -589,12 +649,12 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
           const song = draft.songs.find((entry) => entry.id === item.songId);
           if (!song) return;
           item.label = song.title;
-          item.pages = songPages(song);
+          item.pages = carryPageLook(item.pages, songPages(song));
         } else if (item.type === "presentation" && item.presentationId) {
           const presentation = draft.presentations.find((entry) => entry.id === item.presentationId);
           if (!presentation) return;
           item.label = presentation.title;
-          item.pages = presentationPages(presentation, draft.media);
+          item.pages = carryPageLook(item.pages, presentationPages(presentation, draft.media));
         } else if (item.type === "media" && item.mediaId) {
           const file = draft.media.find((entry) => entry.id === item.mediaId);
           if (!file) return;
@@ -638,6 +698,7 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
           backgroundMediaId: backgroundMediaFor(item, state.songBackgroundMediaId, state.scriptureBackgroundMediaId),
           ...transitionFor(item, state),
         });
+        live.theme = applyPageBackground(live.theme, item.pages[live.pageIndex], state.media);
         publish(live);
         patch((draft) => {
           draft.live = live;
@@ -669,18 +730,21 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         draft.live.clear = false;
         draft.live.logo = false;
         paintLiveTransition(draft);
+        paintLiveTheme(draft);
       }),
       liveNext: () => patch((draft) => {
         const current = serviceIn(draft);
         if (!current) return;
         draft.live = stepLive(draft.live, current, 1, draft.themes, draft.media, { song: draft.songBackgroundMediaId, scripture: draft.scriptureBackgroundMediaId });
         paintLiveTransition(draft);
+        paintLiveTheme(draft);
       }),
       livePrev: () => patch((draft) => {
         const current = serviceIn(draft);
         if (!current) return;
         draft.live = stepLive(draft.live, current, -1, draft.themes, draft.media, { song: draft.songBackgroundMediaId, scripture: draft.scriptureBackgroundMediaId });
         paintLiveTransition(draft);
+        paintLiveTheme(draft);
       }),
       toggleBlack: () => {
         const live = { ...state.live, black: !state.live.black, logo: false };
