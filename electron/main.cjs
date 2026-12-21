@@ -283,6 +283,22 @@ app.whenReady().then(() => {
     const file = !app.isPackaged && fs.existsSync(dev) ? dev : built;
     return JSON.parse(fs.readFileSync(file, "utf8"));
   });
+  ipcMain.handle("bible:importFile", async () => {
+    const result = await dialog.showOpenDialog(operator, {
+      title: "Import scripture",
+      properties: ["openFile"],
+      filters: [
+        { name: "Bible files", extensions: ["json", "fsb", "xml", "xmm", "xms", "osis"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    if (result.canceled || !result.filePaths[0]) return null;
+    const filePath = result.filePaths[0];
+    const buffer = fs.readFileSync(filePath);
+    const utf8 = buffer.toString("utf8");
+    const text = utf8.includes("\uFFFD") ? buffer.toString("latin1") : utf8.replace(/^\uFEFF/, "");
+    return { name: path.basename(filePath), text };
+  });
 
   createOperator();
 });

@@ -1,3 +1,5 @@
+import { bibleVersionInfo, isBuiltinBible, listBibleVersions, readImportedBible } from "./bibleLibrary";
+
 export type VerseHit = {
   book: string;
   chapter: number;
@@ -5,12 +7,10 @@ export type VerseHit = {
   text: string;
 };
 
-export type BibleTranslation = "kjv" | "asv";
+export type BibleTranslation = string;
 
-export const BIBLE_VERSIONS: { id: BibleTranslation; label: string; loading: string; error: string }[] = [
-  { id: "kjv", label: "KJV", loading: "Loading King James Version…", error: "The KJV text could not be loaded." },
-  { id: "asv", label: "ASV", loading: "Loading American Standard Version…", error: "The ASV text could not be loaded." },
-];
+export { listBibleVersions, subscribeBibleVersions, bibleVersionInfo } from "./bibleLibrary";
+export type { BibleVersionInfo } from "./bibleLibrary";
 
 const STORAGE_KEY = "sanctuary:bible-version";
 
@@ -26,7 +26,8 @@ const cache: Partial<Record<BibleTranslation, BibleState>> = {};
 const loading: Partial<Record<BibleTranslation, Promise<void>>> = {};
 
 function normalizeVersion(value?: string | null): BibleTranslation {
-  return value === "asv" ? "asv" : "kjv";
+  if (value && listBibleVersions().some((entry) => entry.id === value)) return value;
+  return "kjv";
 }
 
 export function getBibleVersion(): BibleTranslation {
@@ -46,7 +47,12 @@ export function setBibleVersion(version: BibleTranslation) {
 }
 
 export function bibleReferenceLabel(version?: BibleTranslation) {
-  return normalizeVersion(version) === "asv" ? "ASV" : "KJV";
+  return bibleVersionInfo(normalizeVersion(version)).label;
+}
+
+export function forgetBible(version: BibleTranslation) {
+  delete cache[version];
+  delete loading[version];
 }
 
 function versionOf(explicit?: BibleTranslation) {
@@ -167,17 +173,21 @@ export function ensureBible(version?: BibleTranslation) {
 }
 
 async function loadBible(version: BibleTranslation) {
-  const api = window.sanctuary;
-  const raw = api
-    ? await api.loadBible(version)
-    : await fetch(new URL(`bible/${version}.json`, document.baseURI)).then((res) => {
-      if (!res.ok) throw new Error(`Could not load ${version}`);
-      return res.json() as Promise<RawBook[]>;
-    });
+  const raw = isBuiltinBible(version) ? await loadBuiltinBible(version) : await readImportedBible(version);
+  if (!raw?.length) throw new Error(`Could not load ${version}`);
   const books = raw.map((book) => ({ ...book, aliases: aliasesFor(book) }));
   const aliases = books.flatMap((book, bookIndex) => book.aliases.map((alias) => ({ alias, bookIndex })));
   aliases.sort((a, b) => b.alias.length - a.alias.length);
   cache[version] = { books, aliases };
+}
+
+async function loadBuiltinBible(version: BibleTranslation) {
+  const api = window.sanctuary;
+  if (api) return api.loadBible(version === "asv" ? "asv" : "kjv");
+  return fetch(new URL(`bible/${version}.json`, document.baseURI)).then((res) => {
+    if (!res.ok) throw new Error(`Could not load ${version}`);
+    return res.json() as Promise<RawBook[]>;
+  });
 }
 
 export function bibleCatalog(version?: BibleTranslation) {

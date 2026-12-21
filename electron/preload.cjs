@@ -27,4 +27,5 @@ contextBridge.exposeInMainWorld("sanctuary", {
   saveServiceFile(service) { return ipcRenderer.invoke("dialog:saveService", service); },
   openServiceFile() { return ipcRenderer.invoke("dialog:openService"); },
   loadBible(version) { return ipcRenderer.invoke("bible:load", version); },
+  importBibleFile() { return ipcRenderer.invoke("bible:importFile"); },
 });
