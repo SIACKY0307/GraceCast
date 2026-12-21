@@ -85,6 +85,9 @@ export function Columns() {
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [slideEdit, setSlideEdit] = useState<{ index: number; title: string; text: string } | null>(null);
   const [slideBackground, setSlideBackground] = useState<number | null>(null);
+  const [dropSlide, setDropSlide] = useState<number | null>(null);
+  const [dropBackground, setDropBackground] = useState<{ index: number; mediaId: string } | null>(null);
+  const droppedMedia = dropBackground ? store.media.find((file) => file.id === dropBackground.mediaId) : undefined;
   useEffect(() => {
     if (!slideMenu) return;
     const close = () => setSlideMenu(null);
@@ -200,8 +203,25 @@ export function Columns() {
               <button
                 type="button"
                 key={`${page.title}-${index}`}
-                className={index === previewIndex ? "thumb on" : "thumb"}
+                className={`${index === previewIndex ? "thumb on" : "thumb"}${dropSlide === index ? " drop" : ""}`}
                 onClick={() => store.setPreviewPage(index)}
+                onDragOver={(event) => {
+                  if (!event.dataTransfer.types.includes("text/plain")) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "copy";
+                  setDropSlide(index);
+                }}
+                onDragLeave={() => setDropSlide((current) => current === index ? null : current)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setDropSlide(null);
+                  const drop = readDrop(event);
+                  if (drop?.type !== "library" || drop.payload.kind !== "media") return;
+                  if (!store.media.some((file) => file.id === drop.payload.id)) return;
+                  store.setPreviewPage(index);
+                  setDropBackground({ index, mediaId: drop.payload.id });
+                }}
                 onContextMenu={(event: MouseEvent) => {
                   event.preventDefault();
                   store.setPreviewPage(index);
@@ -268,7 +288,40 @@ export function Columns() {
             </div>
           </div>
         )}
-        <div className="monitor">
+        {dropBackground && droppedMedia && (
+          <div className="notice-backdrop" role="presentation" onMouseDown={() => setDropBackground(null)}>
+            <div className="notice" role="dialog" aria-modal="true" aria-labelledby="drop-bg-title" onMouseDown={(event) => event.stopPropagation()}>
+              <strong id="drop-bg-title">Use as slide background?</strong>
+              <p>Use {droppedMedia.name} as the background for slide {dropBackground.index + 1}?</p>
+              <div className="row-tools">
+                <button type="button" className="btn primary" onClick={() => {
+                  store.updatePreviewSlide(dropBackground.index, { backgroundMediaId: dropBackground.mediaId, background: null });
+                  setDropBackground(null);
+                }}>Use as background</button>
+                <button type="button" className="btn" onClick={() => setDropBackground(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+        <div
+          className={dropSlide === previewIndex && previewPages.length ? "monitor drop" : "monitor"}
+          onDragOver={(event) => {
+            if (!previewPages.length || !event.dataTransfer.types.includes("text/plain")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setDropSlide(previewIndex);
+          }}
+          onDragLeave={() => setDropSlide((current) => current === previewIndex ? null : current)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDropSlide(null);
+            if (!previewPages.length) return;
+            const drop = readDrop(event);
+            if (drop?.type !== "library" || drop.payload.kind !== "media") return;
+            if (!store.media.some((file) => file.id === drop.payload.id)) return;
+            setDropBackground({ index: previewIndex, mediaId: drop.payload.id });
+          }}
+        >
           <Stage state={previewState} />
           <footer>
             <Hinted text="Sends this preview to the projector.">
