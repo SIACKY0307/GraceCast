@@ -105,10 +105,22 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 }
 .eyebrow { display: block; color: var(--muted); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
 .panel-head h2, .name { margin: 0; font-size: 16px; font-weight: 680; }
+.schedule-title { flex: 1; min-width: 0; }
 .name, .notes, .editor input, .editor textarea, .list input, .row-tools input {
   width: 100%; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 4px 6px;
 }
-.name:focus, .notes:focus, .editor input, .editor textarea, .list input, .row-tools input {
+.name {
+  margin-top: 4px;
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
+  background: var(--input);
+  padding: 6px 8px;
+}
+.name::placeholder { color: var(--muted); opacity: 1; font-weight: 500; }
+.name:focus {
+  border-color: var(--blue);
+  background: var(--input);
+}
+.notes:focus, .editor input, .editor textarea, .list input, .row-tools input {
   border-color: var(--line); background: var(--input);
 }
 .editor textarea { resize: vertical; min-height: 72px; }

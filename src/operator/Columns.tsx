@@ -117,15 +117,16 @@ export function Columns() {
     <div className="workspace" style={{ "--live-w": `${liveWidth}px` } as CSSProperties}>
       <section className="panel schedule">
         <header className="panel-head">
-          <div>
+          <div className="schedule-title">
             <span className="eyebrow">Schedule</span>
-            <input className="name" value={store.service?.name || ""} onChange={(event) => store.renameService(event.target.value)} />
+            <input
+              className="name"
+              value={store.service?.name || ""}
+              placeholder="Schedule name"
+              aria-label="Schedule name"
+              onChange={(event) => store.renameService(event.target.value)}
+            />
           </div>
-          {store.services.length > 1 && (
-            <select value={store.activeServiceId} onChange={(event) => store.setActiveService(event.target.value)} aria-label="Service">
-              {store.services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
-            </select>
-          )}
         </header>
         <div className="schedule-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => acceptDrop(event)}>
           {store.service?.items.map((entry) => {
