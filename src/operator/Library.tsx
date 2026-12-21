@@ -25,7 +25,7 @@ import { useSanctuary } from "./store";
 const TABS: { id: LibraryTab; label: string; hint: string }[] = [
   { id: "songs", label: "Songs", hint: "Your lyric library. Open a song, edit it, or add it to the schedule." },
   { id: "scriptures", label: "Scriptures", hint: "Look up a passage offline and add the verses to the schedule." },
-  { id: "media", label: "Media", hint: "Images and videos. Double-click one to add it to the schedule." },
+  { id: "media", label: "Media", hint: "Images and videos. Double-click one to add it to the schedule. Drag one onto a preview slide to use it as that slide's background." },
   { id: "presentations", label: "Presentations", hint: "Custom slides, such as a welcome or announcements." },
   { id: "themes", label: "Themes", hint: "Colors, type, and background for the slides." },
   { id: "animations", label: "Animation", hint: "How slides move from one to the next." },
@@ -431,7 +431,7 @@ function MediaLibrary() {
           </label>
           </Hinted>
         )}
-        <span className="hint">Right-click for logo, theme, or a song or scripture background.</span>
+        <span className="hint">Drag a file onto a preview slide to use it as that slide's background. Right-click for logo, theme, or a song or scripture background.</span>
       </div>
       <MediaGroup title="Images" empty="No images yet." items={images} marksFor={(item) => mediaMarks(item, store, themeIds)} onMenu={openMenu} />
       <MediaGroup title="Videos" empty="No videos yet." items={videos} marksFor={(item) => mediaMarks(item, store, themeIds)} onMenu={openMenu} />

@@ -115,10 +115,13 @@ export function App() {
     <div className="app" style={{ "--library-h": `${libraryHeight}px` } as CSSProperties}>
       <header className="titlebar" onDoubleClick={() => window.sanctuary?.toggleMaximize()}>
         <div className="brand"><img className="logo" src={APP_LOGO} alt="" /> GraceCast</div>
-        <div className="win-btns">
-          <button type="button" aria-label="Minimize" onClick={() => window.sanctuary?.minimize()}>–</button>
-          <button type="button" aria-label={maximized ? "Restore" : "Maximize"} onClick={() => window.sanctuary?.toggleMaximize()}>{maximized ? "❐" : "□"}</button>
-          <button type="button" className="close" aria-label="Close" onClick={() => window.sanctuary?.close()}>×</button>
+        <div className="title-actions">
+          <HintsToggle />
+          <div className="win-btns">
+            <button type="button" aria-label="Minimize" onClick={() => window.sanctuary?.minimize()}>–</button>
+            <button type="button" aria-label={maximized ? "Restore" : "Maximize"} onClick={() => window.sanctuary?.toggleMaximize()}>{maximized ? "❐" : "□"}</button>
+            <button type="button" className="close" aria-label="Close" onClick={() => window.sanctuary?.close()}>×</button>
+          </div>
         </div>
       </header>
 
@@ -180,7 +183,6 @@ export function App() {
         <Hinted text="Opens the projector window on the chosen screen.">
           <button type="button" className="btn" onClick={() => void window.sanctuary?.openOutput()}>Output</button>
         </Hinted>
-        <HintsToggle />
       </div>
 
       {popover === "alert" && (
