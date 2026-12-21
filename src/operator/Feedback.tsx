@@ -3,6 +3,7 @@ import { version } from "../../package.json";
 import { Hinted } from "./hints";
 
 const REPO = "https://github.com/SyntaxV3X0/GraceCast";
+const ISSUES = `${REPO}/issues`;
 
 type FeedbackKind = "bug" | "suggestion";
 
@@ -69,14 +70,14 @@ export function FeedbackButton() {
 
   return (
     <>
-      <Hinted text="Report a bug or send a suggestion for GraceCast.">
+      <Hinted text="Report a bug or suggest a feature. Send opens a public issue on the GraceCast GitHub repository.">
         <button type="button" className="btn" onClick={() => setOpen(true)}>Feedback</button>
       </Hinted>
       {open && (
         <div className="notice-backdrop" role="presentation" onMouseDown={close}>
           <div className="notice slide-edit" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
             <strong id="feedback-title">Feedback</strong>
-            <p>Report a bug you found, or suggest something to add to GraceCast. Send opens a GitHub issue for this app.</p>
+            <p>Report a bug or suggest a feature. Send opens a new issue on the GraceCast GitHub repository. Sign in and submit it there. The issue stays public, so others can read it and discuss it.</p>
             <div className="row-tools">
               <button type="button" className={kind === "bug" ? "btn on" : "btn"} onClick={() => setKind("bug")}>Report a bug</button>
               <button type="button" className={kind === "suggestion" ? "btn on" : "btn"} onClick={() => setKind("suggestion")}>Suggest a feature</button>
@@ -85,7 +86,8 @@ export function FeedbackButton() {
             <textarea rows={6} value={details} aria-label="Feedback details" placeholder={kind === "bug" ? "What happened, and what did you expect?" : "What should GraceCast add or change?"} onChange={(event) => setDetails(event.target.value)} />
             {error && <p className="feedback-error">{error}</p>}
             <div className="row-tools">
-              <button type="button" className="btn primary" onClick={() => void send()}>Send</button>
+              <button type="button" className="btn primary" onClick={() => void send()}>Send to GitHub</button>
+              <button type="button" className="btn" onClick={() => void openIssue(ISSUES).catch(() => setError("GraceCast could not open the GitHub issues page."))}>View issues</button>
               <button type="button" className="btn" onClick={close}>Cancel</button>
             </div>
           </div>

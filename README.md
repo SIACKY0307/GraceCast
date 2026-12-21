@@ -13,6 +13,7 @@ GraceCast is a Windows app for running a church service on a projector. The oper
 - Show alerts and a countdown or count-up timer on the live screen.
 - Save a schedule as a `.gc` file. Older `.json` schedules still open.
 - Question-mark hints sit beside the buttons. They can be hidden and turned back on.
+- Feedback, in the title bar, opens a public issue on this GitHub repository for a bug report or a feature suggestion.
 
 ## Run it
 

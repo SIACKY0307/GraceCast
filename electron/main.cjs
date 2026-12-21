@@ -307,7 +307,7 @@ app.whenReady().then(() => {
       return false;
     }
     if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") return false;
-    if (parsed.pathname !== "/SyntaxV3X0/GraceCast/issues/new") return false;
+    if (parsed.pathname !== "/SyntaxV3X0/GraceCast/issues/new" && parsed.pathname !== "/SyntaxV3X0/GraceCast/issues") return false;
     await shell.openExternal(parsed.toString());
     return true;
   });
