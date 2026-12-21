@@ -1,9 +1,10 @@
 import { buildLive, songPages, presentationPages } from "./slides";
+
 import type { Presentation, Service, Settings, Song, Theme } from "./types";
 
 export const themeWorship: Theme = {
   id: "theme-worship",
-  name: "Night",
+  name: "Songs",
   background: "#070b14",
   fontFamily: "Segoe UI",
   titleSize: 72,
@@ -33,7 +34,7 @@ export const themeLight: Theme = {
 
 export const themeScripture: Theme = {
   id: "theme-scripture",
-  name: "Scripture",
+  name: "Scriptures",
   background: "#0e1c18",
   fontFamily: "Georgia",
   titleSize: 48,
@@ -47,7 +48,7 @@ export const themeScripture: Theme = {
 };
 
 export function defaultThemes(): Theme[] {
-  return [structuredClone(themeWorship), structuredClone(themeLight), structuredClone(themeScripture)];
+  return [structuredClone(themeWorship), structuredClone(themeScripture)];
 }
 
 export const amazingGrace: Song = {

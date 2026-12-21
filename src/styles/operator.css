@@ -151,6 +151,12 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
   border-radius: 18px; box-shadow: var(--shadow);
 }
 .notice p { margin: 0; color: var(--muted); line-height: 1.45; }
+.slide-edit { width: min(520px, calc(100% - 32px)); }
+.slide-edit textarea, .slide-edit input[type="text"], .slide-edit input:not([type]) {
+  width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--input); padding: 8px 10px;
+}
+.slide-bg-list { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.slide-bg-list .btn { text-align: left; }
 .song-row, .live-row, .list-item {
   width: 100%; display: flex; gap: 8px; align-items: center; text-align: left;
   border: 0; background: transparent; color: inherit; padding: 8px 10px; border-radius: 12px;

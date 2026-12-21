@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Stage } from "../core/Stage";
-import { backgroundMediaFor, presentPages, resolveTheme, toOutputTheme } from "../core/slides";
+import { applyPageBackground, backgroundMediaFor, presentPages, resolveTheme, toOutputTheme } from "../core/slides";
 import type { MediaItem, OutputState, Presentation, ServiceItem, Song } from "../core/types";
 import { dragSchedule, readDrop } from "./dnd";
 import { Hinted } from "./hints";
@@ -81,11 +81,25 @@ export function Columns() {
   const previewTheme = resolveTheme(store.themes, store.service, item);
   const previewPages = item ? presentPages(item.pages, store.media) : [];
   const previewIndex = Math.min(store.previewPage, Math.max(0, previewPages.length - 1));
+  const previewBaseTheme = previewTheme ? toOutputTheme(previewTheme, store.media, backgroundMediaFor(item, store.songBackgroundMediaId, store.scriptureBackgroundMediaId)) : store.live.theme;
+  const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
+  const [slideEdit, setSlideEdit] = useState<{ index: number; title: string; text: string } | null>(null);
+  const [slideBackground, setSlideBackground] = useState<number | null>(null);
+  useEffect(() => {
+    if (!slideMenu) return;
+    const close = () => setSlideMenu(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [slideMenu]);
   const previewState: OutputState = {
     themeId: previewTheme?.id || store.live.themeId,
     liveItemId: item?.id ?? null,
     label: item?.label || "Preview",
-    theme: previewTheme ? toOutputTheme(previewTheme, store.media, backgroundMediaFor(item, store.songBackgroundMediaId, store.scriptureBackgroundMediaId)) : store.live.theme,
+    theme: applyPageBackground(previewBaseTheme, previewPages[previewIndex], store.media),
     pages: previewPages,
     pageIndex: previewIndex,
     black: false,
@@ -176,14 +190,84 @@ export function Columns() {
         </header>
         <div className="thumb-row">
           {previewPages.map((page, index) => {
-            const thumb: OutputState = { ...previewState, pageIndex: index, timer: { ...previewState.timer, visible: false } };
+            const thumb: OutputState = {
+              ...previewState,
+              pageIndex: index,
+              theme: applyPageBackground(previewBaseTheme, page, store.media),
+              timer: { ...previewState.timer, visible: false },
+            };
             return (
-              <button type="button" key={`${page.title}-${index}`} className={index === previewIndex ? "thumb on" : "thumb"} onClick={() => store.setPreviewPage(index)}>
+              <button
+                type="button"
+                key={`${page.title}-${index}`}
+                className={index === previewIndex ? "thumb on" : "thumb"}
+                onClick={() => store.setPreviewPage(index)}
+                onContextMenu={(event: MouseEvent) => {
+                  event.preventDefault();
+                  store.setPreviewPage(index);
+                  setSlideMenu({
+                    x: Math.min(event.clientX, window.innerWidth - 240),
+                    y: Math.min(event.clientY, window.innerHeight - 120),
+                    index,
+                  });
+                }}
+              >
                 <Stage state={thumb} />
               </button>
             );
           })}
         </div>
+        {slideMenu && (
+          <div className="context-menu" style={{ left: slideMenu.x, top: slideMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
+            <button type="button" onClick={() => {
+              const page = item?.pages[slideMenu.index];
+              setSlideEdit({ index: slideMenu.index, title: page?.title || "", text: page?.lines.join("\n") || "" });
+              setSlideMenu(null);
+            }}>Edit text</button>
+            <button type="button" onClick={() => { setSlideBackground(slideMenu.index); setSlideMenu(null); }}>Change background</button>
+          </div>
+        )}
+        {slideEdit && (
+          <div className="notice-backdrop" role="presentation" onMouseDown={() => setSlideEdit(null)}>
+            <div className="notice slide-edit" role="dialog" aria-modal="true" aria-labelledby="slide-edit-title" onMouseDown={(event) => event.stopPropagation()}>
+              <strong id="slide-edit-title">Edit slide text</strong>
+              <input value={slideEdit.title} aria-label="Slide title" onChange={(event) => setSlideEdit({ ...slideEdit, title: event.target.value })} />
+              <textarea rows={6} value={slideEdit.text} aria-label="Slide text" onChange={(event) => setSlideEdit({ ...slideEdit, text: event.target.value })} />
+              <div className="row-tools">
+                <button type="button" className="btn primary" onClick={() => {
+                  store.updatePreviewSlide(slideEdit.index, {
+                    title: slideEdit.title,
+                    lines: slideEdit.text.replace(/\r\n/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean),
+                  });
+                  setSlideEdit(null);
+                }}>Save</button>
+                <button type="button" className="btn" onClick={() => setSlideEdit(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {slideBackground !== null && (
+          <div className="notice-backdrop" role="presentation" onMouseDown={() => setSlideBackground(null)}>
+            <div className="notice slide-edit" role="dialog" aria-modal="true" aria-labelledby="slide-bg-title" onMouseDown={(event) => event.stopPropagation()}>
+              <strong id="slide-bg-title">Slide background</strong>
+              <label>Color
+                <input
+                  type="color"
+                  value={item?.pages[slideBackground]?.background || previewTheme?.background || "#070b14"}
+                  onChange={(event) => store.updatePreviewSlide(slideBackground, { background: event.target.value, backgroundMediaId: null })}
+                />
+              </label>
+              <div className="slide-bg-list">
+                <button type="button" className="btn" onClick={() => { store.updatePreviewSlide(slideBackground, { background: null, backgroundMediaId: null }); setSlideBackground(null); }}>Use theme background</button>
+                {store.media.map((file) => (
+                  <button type="button" key={file.id} className="btn" onClick={() => { store.updatePreviewSlide(slideBackground, { backgroundMediaId: file.id, background: null }); setSlideBackground(null); }}>{file.name}</button>
+                ))}
+              </div>
+              {!store.media.length && <p>Import an image or video in Media to use it here.</p>}
+              <button type="button" className="btn" onClick={() => setSlideBackground(null)}>Close</button>
+            </div>
+          </div>
+        )}
         <div className="monitor">
           <Stage state={previewState} />
           <footer>

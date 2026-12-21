@@ -27,7 +27,7 @@ A Windows setup is built with:
 npm run pack
 ```
 
-That produces `GraceCast Setup 1.1.0.exe`.
+That produces `GraceCast Setup 1.2.0.exe`.
 
 ## Changelog
 
