@@ -19,6 +19,9 @@
 .logo {
   width: 22px; height: 22px; border-radius: 5px; object-fit: cover; object-position: center 38%;
 }
+.title-actions { display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.titlebar .hinted { gap: 4px; }
+.titlebar .btn { padding: 3px 10px; font-size: 12px; }
 .win-btns { display: flex; -webkit-app-region: no-drag; }
 .win-btns button {
   width: 36px; height: 28px; border: 0; background: transparent; color: var(--muted); border-radius: 8px;
