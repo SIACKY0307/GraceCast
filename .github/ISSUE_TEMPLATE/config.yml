@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GraceCast issues
+    url: https://github.com/SyntaxV3X0/GraceCast/issues
+    about: See bug reports and suggestions already posted for GraceCast.

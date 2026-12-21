@@ -28,4 +28,5 @@ contextBridge.exposeInMainWorld("sanctuary", {
   openServiceFile() { return ipcRenderer.invoke("dialog:openService"); },
   loadBible(version) { return ipcRenderer.invoke("bible:load", version); },
   importBibleFile() { return ipcRenderer.invoke("bible:importFile"); },
+  openExternal(url) { return ipcRenderer.invoke("shell:openExternal", url); },
 });
