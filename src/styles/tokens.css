@@ -1,46 +1,57 @@
 :root, [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1014;
-  --title: #12141a;
-  --panel: #171a21;
-  --panel-2: #1e232d;
-  --card: #262c38;
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #f4f6f8;
-  --muted: #9aa3b2;
+  --radius: 0.625rem;
+  --bg: oklch(0.145 0 0);
+  --title: oklch(0.145 0 0);
+  --panel: oklch(0.205 0 0);
+  --panel-2: oklch(0.269 0 0);
+  --card: oklch(0.269 0 0);
+  --line: oklch(1 0 0 / 10%);
+  --text: oklch(0.985 0 0);
+  --muted: oklch(0.708 0 0);
   --blue: #3c8cff;
   --blue-2: #8cbcff;
-  --danger: #ff5d73;
-  --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-  --select: rgba(60, 140, 255, 0.22);
-  --input: #12151c;
+  --primary-fg: #ffffff;
+  --danger: oklch(0.704 0.191 22.216);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.28);
+  --select: color-mix(in srgb, var(--blue) 22%, transparent);
+  --input: oklch(1 0 0 / 6%);
+  --ring: color-mix(in srgb, var(--blue) 55%, transparent);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #e7edf4;
-  --title: #f8fafc;
-  --panel: #ffffff;
-  --panel-2: #f3f6fa;
-  --card: #e7eef6;
-  --line: rgba(16, 24, 40, 0.1);
-  --text: #1c2430;
-  --muted: #5c6b80;
+  --bg: oklch(1 0 0);
+  --title: oklch(0.985 0 0);
+  --panel: oklch(1 0 0);
+  --panel-2: oklch(0.97 0 0);
+  --card: oklch(0.97 0 0);
+  --line: oklch(0.922 0 0);
+  --text: oklch(0.145 0 0);
+  --muted: oklch(0.556 0 0);
   --blue: #2f6fed;
   --blue-2: #1d4ed8;
-  --danger: #e11d48;
-  --shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
-  --select: rgba(47, 111, 237, 0.14);
-  --input: #ffffff;
+  --primary-fg: #ffffff;
+  --danger: oklch(0.577 0.245 27.325);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --select: color-mix(in srgb, var(--blue) 12%, transparent);
+  --input: oklch(1 0 0);
+  --ring: color-mix(in srgb, var(--blue) 45%, transparent);
 }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { opacity: 0.45; cursor: default; }
+button:disabled { opacity: 0.5; cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
 }

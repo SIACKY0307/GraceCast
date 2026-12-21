@@ -15,6 +15,7 @@ All notable changes to GraceCast are listed here.
 
 - Themes has only two choices: Songs and Scriptures.
 - Hide hints and Show hints are in the top title bar.
+- The operator window uses a quieter control style: neutral surfaces, compact buttons, and tighter corners. The schedule, preview, live, and library layout stays the same, and the projector slides are unchanged.
 - The schedule header no longer has a service dropdown.
 - The schedule name is a visible text box, including when it is empty. The placeholder is `Schedule name`.
 - Version is now 1.2.0.
