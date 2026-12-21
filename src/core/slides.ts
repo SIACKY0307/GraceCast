@@ -147,13 +147,64 @@ export function presentPages(pages: SlidePage[], media: MediaItem[]): OutputSlid
       mediaUrl: file ? mediaSrc(file.filename) : undefined,
       mediaKind: file?.kind,
       accent: page.accent,
+      backgroundMediaId: page.backgroundMediaId,
+      background: page.background,
     };
   });
 }
 
-export function resolveTheme(themes: Theme[], service: Service | undefined, item?: ServiceItem | null) {
-  const id = item?.themeId || service?.themeId;
-  return themes.find((theme) => theme.id === id) || themes[0];
+export function songTheme(themes: Theme[]) {
+  return themes.find((theme) => theme.id === "theme-worship") || themes[0];
+}
+
+export function scriptureTheme(themes: Theme[]) {
+  return themes.find((theme) => theme.id === "theme-scripture") || themes[1] || themes[0];
+}
+
+export function resolveTheme(themes: Theme[], _service: Service | undefined, item?: ServiceItem | null) {
+  if (item?.type === "scripture") return scriptureTheme(themes);
+  return songTheme(themes);
+}
+
+export function carryPageLook(previous: SlidePage[], next: SlidePage[]) {
+  const before = new Map(previous.map((page) => [page.id, page]));
+  return next.map((page) => {
+    const old = before.get(page.id);
+    if (!old) return page;
+    return { ...page, backgroundMediaId: old.backgroundMediaId, background: old.background };
+  });
+}
+
+export function replaceSongPageLines(song: Song, pageId: string, lines: string[], title?: string): Song {
+  const [, sectionId, chunkText] = pageId.split(":");
+  const chunk = Number(chunkText);
+  if (!sectionId || !Number.isFinite(chunk)) return song;
+  return {
+    ...song,
+    sections: song.sections.map((section) => {
+      if (section.id !== sectionId) return section;
+      const chunks = lyricSlides(section.lines);
+      if (chunk < 0 || chunk >= chunks.length) return section;
+      chunks[chunk] = lines.map((line) => line.trim()).filter(Boolean);
+      const nextLines = chunks.flatMap((group, index) => (index === 0 ? group : ["", ...group]));
+      return {
+        ...section,
+        tag: title?.trim() || section.tag,
+        lines: nextLines.length ? nextLines : [""],
+      };
+    }),
+  };
+}
+
+export function applyPageBackground(theme: OutputTheme, page: { background?: string; backgroundMediaId?: string } | undefined, media: MediaItem[]): OutputTheme {
+  if (!page?.background && !page?.backgroundMediaId) return theme;
+  const file = page.backgroundMediaId ? media.find((item) => item.id === page.backgroundMediaId) : undefined;
+  return {
+    ...theme,
+    background: page.background || theme.background,
+    backgroundUrl: file ? mediaSrc(file.filename) : page.background ? undefined : theme.backgroundUrl,
+    backgroundKind: file ? file.kind : page.background ? undefined : theme.backgroundKind,
+  };
 }
 
 export function emptyAlert() {

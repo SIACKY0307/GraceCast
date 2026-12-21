@@ -2,6 +2,25 @@
 
 All notable changes to GraceCast are listed here.
 
+## 1.2.0 - 2026-12-22
+
+### New features
+
+- Right-click a slide in the Preview tab to edit that slide's text or change its background.
+- The song and presentation editors show an **Update** button after any change. Update saves the item and refreshes it in the schedule, without adding it again.
+
+### Changes
+
+- Themes has only two choices: Songs and Scriptures.
+- The schedule header no longer has a service dropdown.
+- The schedule name is a visible text box, including when it is empty. The placeholder is `Schedule name`.
+- Version is now 1.2.0.
+- The Windows setup is `GraceCast Setup 1.2.0.exe`.
+
+### Bugs fixed
+
+- Duplicate themes could not be deleted. Extra theme copies are removed, and only the Songs and Scriptures themes remain.
+
 ## 1.1.0 - 2026-12-20
 
 ### New features

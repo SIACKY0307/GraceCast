@@ -68,16 +68,30 @@ function Songs() {
   const [titleAtFocus, setTitleAtFocus] = useState("");
   const [duplicate, setDuplicate] = useState<{ title: string; previous: string } | null>(null);
   const songs = store.songs.filter((song) => `${song.title} ${song.author}`.toLowerCase().includes(query.toLowerCase()));
-  const song = store.songs.find((entry) => entry.id === selected) || songs[0];
+  const saved = store.songs.find((entry) => entry.id === selected) || songs[0];
+  const [draft, setDraft] = useState<Song | null>(saved ?? null);
+  const song = draft && saved && draft.id === saved.id ? draft : saved;
+  const dirty = Boolean(song && saved && JSON.stringify(song) !== JSON.stringify(saved));
+  const lastSavedSong = useRef(saved);
   const editingSong = store.editingItem?.type === "song" ? store.editingItem.songId : null;
   useEffect(() => {
     if (editingSong) setSelected(editingSong);
   }, [store.editingItemId, editingSong]);
   useEffect(() => {
-    if (song && song.id !== selected) setSelected(song.id);
-  }, [song, selected]);
+    if (saved && saved.id !== selected) setSelected(saved.id);
+  }, [saved, selected]);
+  useEffect(() => {
+    if (!saved) return;
+    const previous = lastSavedSong.current;
+    lastSavedSong.current = saved;
+    setDraft((current) => {
+      if (!current || current.id !== saved.id) return saved;
+      if (previous && current.id === previous.id && JSON.stringify(current) === JSON.stringify(previous)) return saved;
+      return current;
+    });
+  }, [saved]);
 
-  const update = (next: Song) => store.saveSong(next);
+  const update = (next: Song) => setDraft(next);
   const titleTaken = (title: string, exceptId?: string) => store.songs.some((entry) => entry.id !== exceptId && sameTitle(entry.title, title) && title.trim());
   const commitTitle = () => {
     if (!song) return;
@@ -130,15 +144,21 @@ function Songs() {
               onChange={(event) => update({ ...song, title: event.target.value })}
             />
             <input value={song.author} placeholder="Author" onChange={(event) => update({ ...song, author: event.target.value })} />
-            {editingSong && song.id === editingSong ? (
-              <Hinted text="Saves these lyric changes onto the schedule item you opened.">
-                <button type="button" className="btn primary" onClick={() => { store.updateEditingItem(); setUpdated(true); window.setTimeout(() => setUpdated(false), 1200); }}>{updated ? "Updated" : "Update"}</button>
-              </Hinted>
-            ) : (
-              <Hinted text="Adds this song to the schedule.">
-                <button type="button" className="btn primary" onClick={() => store.addSongItem(song.id)}>Add to schedule</button>
+            {(dirty || updated) && (
+              <Hinted text="Saves these changes and updates this song everywhere it is already on the schedule.">
+                <button type="button" className="btn primary" onClick={() => {
+                  store.syncSongToSchedule(song);
+                  setUpdated(true);
+                  window.setTimeout(() => setUpdated(false), 1200);
+                }}>{updated ? "Updated" : "Update"}</button>
               </Hinted>
             )}
+            <Hinted text="Adds this song to the schedule.">
+              <button type="button" className="btn primary" onClick={() => {
+                if (dirty) store.syncSongToSchedule(song);
+                store.addSongItem(song.id);
+              }}>Add to schedule</button>
+            </Hinted>
             <Hinted text="Deletes this song from the library.">
               <button type="button" className="btn danger" onClick={() => store.deleteSong(song.id)}>Delete</button>
             </Hinted>
@@ -499,11 +519,25 @@ function Presentations() {
   const [selected, setSelected] = useState(store.presentations[0]?.id ?? "");
   const [updated, setUpdated] = useState(false);
   const editingPresentation = store.editingItem?.type === "presentation" ? store.editingItem.presentationId : null;
-  const presentation = store.presentations.find((entry) => entry.id === selected) || store.presentations[0];
-  const update = (next: Presentation) => store.savePresentation(next);
+  const saved = store.presentations.find((entry) => entry.id === selected) || store.presentations[0];
+  const [draft, setDraft] = useState<Presentation | null>(saved ?? null);
+  const presentation = draft && saved && draft.id === saved.id ? draft : saved;
+  const dirty = Boolean(presentation && saved && JSON.stringify(presentation) !== JSON.stringify(saved));
+  const lastSavedPresentation = useRef(saved);
+  const update = (next: Presentation) => setDraft(next);
   useEffect(() => {
     if (editingPresentation) setSelected(editingPresentation);
   }, [store.editingItemId, editingPresentation]);
+  useEffect(() => {
+    if (!saved) return;
+    const previous = lastSavedPresentation.current;
+    lastSavedPresentation.current = saved;
+    setDraft((current) => {
+      if (!current || current.id !== saved.id) return saved;
+      if (previous && current.id === previous.id && JSON.stringify(current) === JSON.stringify(previous)) return saved;
+      return current;
+    });
+  }, [saved]);
   return (
     <div className="split">
       <div className="list">
@@ -531,15 +565,21 @@ function Presentations() {
         <div className="editor">
           <div className="row-tools">
             <input value={presentation.title} onChange={(event) => update({ ...presentation, title: event.target.value })} />
-            {editingPresentation && presentation.id === editingPresentation ? (
-              <Hinted text="Saves these slide changes onto the schedule item you opened.">
-                <button type="button" className="btn primary" onClick={() => { store.updateEditingItem(); setUpdated(true); window.setTimeout(() => setUpdated(false), 1200); }}>{updated ? "Updated" : "Update"}</button>
-              </Hinted>
-            ) : (
-              <Hinted text="Adds this presentation to the schedule.">
-                <button type="button" className="btn primary" onClick={() => store.addPresentationItem(presentation.id)}>Add to schedule</button>
+            {(dirty || updated) && (
+              <Hinted text="Saves these slide changes and updates this presentation everywhere it is already on the schedule.">
+                <button type="button" className="btn primary" onClick={() => {
+                  store.syncPresentationToSchedule(presentation);
+                  setUpdated(true);
+                  window.setTimeout(() => setUpdated(false), 1200);
+                }}>{updated ? "Updated" : "Update"}</button>
               </Hinted>
             )}
+            <Hinted text="Adds this presentation to the schedule.">
+              <button type="button" className="btn primary" onClick={() => {
+                if (dirty) store.syncPresentationToSchedule(presentation);
+                store.addPresentationItem(presentation.id);
+              }}>Add to schedule</button>
+            </Hinted>
             <Hinted text="Deletes this presentation from the library.">
               <button type="button" className="btn danger" onClick={() => store.deletePresentation(presentation.id)}>Delete</button>
             </Hinted>
@@ -573,7 +613,7 @@ function Presentations() {
 
 function Themes() {
   const store = useSanctuary();
-  const [selected, setSelected] = useState(store.themes[0]?.id ?? "");
+  const [selected, setSelected] = useState(store.themes[0]?.id ?? "theme-worship");
   const theme = store.themes.find((entry) => entry.id === selected) || store.themes[0];
   const update = (next: Theme) => store.saveTheme(next);
   if (!theme) return null;
@@ -583,22 +623,14 @@ function Themes() {
         {store.themes.map((entry) => (
           <button type="button" key={entry.id} className={theme.id === entry.id ? "list-item on" : "list-item"} onClick={() => setSelected(entry.id)}>
             <b>{entry.name}</b>
-            <small>{entry.fontFamily}</small>
+            <small>{entry.id === "theme-scripture" ? "Used for scripture slides" : "Used for song slides"}</small>
           </button>
         ))}
-        <Hinted text="Makes a copy of this theme so you can change it without losing the original.">
-          <button type="button" className="btn" onClick={() => store.createTheme(theme.id)}>Duplicate</button>
-        </Hinted>
       </div>
       <div className="editor theme-form">
         <div className="row-tools">
-          <input value={theme.name} onChange={(event) => update({ ...theme, name: event.target.value })} />
-          <Hinted text="Uses this theme for the whole schedule.">
-            <button type="button" className="btn" onClick={() => store.setServiceTheme(theme.id)}>Use for service</button>
-          </Hinted>
-          <Hinted text="Uses this theme only for the item selected in the schedule.">
-            <button type="button" className="btn" onClick={() => store.setItemTheme(theme.id)} disabled={!store.previewItem}>Use for selected item</button>
-          </Hinted>
+          <strong>{theme.name}</strong>
+          <span className="hint">{theme.id === "theme-scripture" ? "This theme is used for scripture." : "This theme is used for songs."}</span>
         </div>
         <div className="theme-grid">
           <label>Background <input type="color" value={toHex(theme.background)} onChange={(event) => update({ ...theme, background: event.target.value })} /></label>

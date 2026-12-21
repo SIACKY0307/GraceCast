@@ -16,10 +16,16 @@ const LEGEND: { role: LyricRole; label: string }[] = [
 export function LyricBox({ song, onChange }: { song: Song; onChange: (song: Song) => void }) {
   const [text, setText] = useState(() => songToText(song));
   const [loadedId, setLoadedId] = useState(song.id);
+  const loadedText = useRef(songToText(song));
   const backdrop = useRef<HTMLPreElement>(null);
+  const incoming = songToText(song);
   if (song.id !== loadedId) {
     setLoadedId(song.id);
-    setText(songToText(song));
+    loadedText.current = incoming;
+    setText(incoming);
+  } else if (incoming !== loadedText.current && text === loadedText.current) {
+    loadedText.current = incoming;
+    setText(incoming);
   }
 
   const painted = colorLyricLines(text);
@@ -47,6 +53,7 @@ export function LyricBox({ song, onChange }: { song: Song; onChange: (song: Song
           onChange={(event) => {
             const next = event.target.value;
             setText(next);
+            loadedText.current = next;
             onChange({ ...song, sections: parseLyricText(next, song.sections) });
           }}
         />
